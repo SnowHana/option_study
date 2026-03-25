@@ -7,55 +7,85 @@ double normalCDF(double x) {
     return 0.5 * std::erfc(-x / std::sqrt(2));
 }
 
-// EuropeanOption::EuropeanOption(double strike, double expiry, bool isCall) {
-//     this->strike_ = strike;
-//     this->expiry_ = expiry;
-//     this->isCall_ = isCall;
-// }
+double normalPDF(double x) {
+    return std::exp(-x * x / 2) / std::sqrt(2 * M_PI);
+}
 
-double EuropeanOption::price(double S, double r, double vol) {
+double EuropeanOption::d1(const MarketData& mkt) const {
+    return (std::log(mkt.S / strike_) + (mkt.r + mkt.vol * mkt.vol / 2) * expiry_) / (mkt.vol * std::sqrt(expiry_));
+}
+
+double EuropeanOption::d2(const MarketData& mkt) const {
+    return d1(mkt) - mkt.vol * std::sqrt(expiry_); 
+}
+
+double EuropeanOption::price(const MarketData& mkt) const {
     /**
      * @brief Black-Scholes pricing model
      * https://www.investopedia.com/terms/b/blackscholes.asp
      * 
      */
-    double d1 = (std::log(S / this->strike_) + (r + vol * vol / 2) * this->expiry_) / (vol * std::sqrt(this->expiry_)); // d+
-    double d2 = d1 - vol * std::sqrt(this->expiry_);     // d-
-    if (this->isCall_) {
-        return S * normalCDF(d1) - normalCDF(d2) * this->strike_ * std::exp(-r * this->expiry_);
+
+    double current_d1 = d1(mkt);
+    double current_d2 = d2(mkt);
+    if (isCall_) {
+        return mkt.S * normalCDF(current_d1) - normalCDF(current_d2) * strike_ * std::exp(-mkt.r * expiry_);
     } else {
-        return normalCDF(-d2) * this->strike_ * std::exp(-r * this->expiry_) - S * normalCDF(-d1);
+        return normalCDF(-current_d2) * strike_ * std::exp(-mkt.r * expiry_) - mkt.S * normalCDF(-current_d1);
     }
 };
 
+double EuropeanOption::delta(const MarketData& mkt) const {
+    if (isCall_) {
+        return normalCDF(d1(mkt));
+    } else {
+        return normalCDF(d1(mkt)) - 1;
+    }
+}
 
+double EuropeanOption::gamma(const MarketData& mkt) const {
+    return normalPDF(d1(mkt)) / (mkt.S * mkt.vol * std::sqrt(expiry_));
+}
 
-// double blackScholesPut(double S, double K, double r, double vol, double T) {
-//     /**
-//      * @brief Black & Scholes European Call option
-//      * S: current Stock, K: strike price, r: risk free rate, vol: sigma (volatality), T: Time to expiry
-//      */
-//     double d1 = (std::log(S / K) + (r + vol * vol / 2) * T) / (vol * std::sqrt(T));
-//     double d2 = d1 - vol * std::sqrt(T);
+double EuropeanOption::vega(const MarketData& mkt) const {
+    return mkt.S * normalPDF(d1(mkt)) * std::sqrt(expiry_);
+}
 
-//     return K * std::exp(-r * T) * normalCDF(-d2) - S * normalCDF(-d1);
-// }
+double EuropeanOption::theta(const MarketData& mkt) const {
+    if (isCall_) {
+        return -mkt.S * normalPDF(d1(mkt)) * mkt.vol / (2 * std::sqrt(expiry_)) 
+            - mkt.r * strike_ * std::exp(-r * expiry_) * normalCDF(d2(mkt));
+    } else {
+        return -mkt.S * normalPDF(d1(mkt)) * mkt.vol / (2 * std::sqrt(expiry_)) 
+            + mkt.r * strike_ * std::exp(-r * expiry_) * normalCDF(- d2(mkt));
+    }
+}
 
-// double blackScholesCall(double S, double K, double r, double vol, double T) {
-//     double d1 = (std::log(S / K) + (r + vol * vol / 2) * T) / (vol * std::sqrt(T));
-//     double d2 = d1 - vol * std::sqrt(T);
-//     return S * normalCDF(d1) - K * std::exp(-r * T) * normalCDF(d2);
-// }
+double EuropeanOption::rho(const MarketData& mkt) const {
+    if (isCall_) {
+        return strike_ * expiry_ * std::exp(-mkt.r * expiry_) * normalCDF(d2(mkt));
+    } else {
+        return -strike_ * expiry_ * std::exp(-mkt.r * expiry_) * normalCDF(-d2(mkt));
+    }
+}
 
 int main() {
     EuropeanOption euCallOption = EuropeanOption(100, 1.0, true);
     EuropeanOption euPutOption = EuropeanOption(100, 1.0, false);
-    double C = euCallOption.price(90, 0.04, 0.2);
-    double P = euPutOption.price(90, 0.04, 0.2);
-    // C - P should equal S - K*e^(-rT)
-    std::cout << C << std::endl;                          
-    std::cout << P << std::endl;                          
+    
+    MarketData mkt{90, 0.04, 0.2};
+    // Check call put
 
-    std::cout << C - P << std::endl;                             
-    std::cout << 90 - 100 * std::exp(-0.04 * 1.0) << std::endl;
+    double C = euCallOption.price(mkt);
+    double P = euPutOption.price(mkt);
+    
+    std::cout << "Call: " << C << std::endl;                          
+    std::cout << "Put: " << P << std::endl;                          
+    std::cout << "Parity Check (C - P): " << C - P << std::endl;                             
+    std::cout << "Parity Target: " << mkt.S - 100 * std::exp(-mkt.r * 1.0) << std::endl;
+
+    std::cout << "Call Gamma: " << euCallOption.gamma(mkt) << std::endl;
+    std::cout << "Put Gamma: " << euPutOption.gamma(mkt) << std::endl;
+    
+    return 0;
 }
