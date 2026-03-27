@@ -54,10 +54,10 @@ double EuropeanOption::vega(const MarketData& mkt) const {
 double EuropeanOption::theta(const MarketData& mkt) const {
     if (isCall_) {
         return -mkt.S * normalPDF(d1(mkt)) * mkt.vol / (2 * std::sqrt(expiry_)) 
-            - mkt.r * strike_ * std::exp(-r * expiry_) * normalCDF(d2(mkt));
+            - mkt.r * strike_ * std::exp(-mkt.r * expiry_) * normalCDF(d2(mkt));
     } else {
         return -mkt.S * normalPDF(d1(mkt)) * mkt.vol / (2 * std::sqrt(expiry_)) 
-            + mkt.r * strike_ * std::exp(-r * expiry_) * normalCDF(- d2(mkt));
+            + mkt.r * strike_ * std::exp(-mkt.r * expiry_) * normalCDF(- d2(mkt));
     }
 }
 
@@ -67,6 +67,31 @@ double EuropeanOption::rho(const MarketData& mkt) const {
     } else {
         return -strike_ * expiry_ * std::exp(-mkt.r * expiry_) * normalCDF(-d2(mkt));
     }
+}
+
+
+/** Volatality */
+double EuropeanOption::impliedVolatality(double targetPrice, const MarketData& mkt, double tolerance, int maxIter) const {
+    MarketData localMkt = mkt;
+    localMkt.vol = 0.20;
+    for (size_t i = 0; i < maxIter; ++i) {
+        double fVolN = price(localMkt) - targetPrice;
+        
+        // Termination condition
+        if (std::abs(fVolN) <= tolerance) {
+            return localMkt.vol;
+        }
+
+        double currVega = vega(localMkt);
+
+        if (currVega < 1e-8) {
+            break;
+        }
+
+        // Recursive step
+        localMkt.vol -= (fVolN / currVega);
+    }
+    return localMkt.vol;
 }
 
 int main() {
@@ -87,5 +112,6 @@ int main() {
     std::cout << "Call Gamma: " << euCallOption.gamma(mkt) << std::endl;
     std::cout << "Put Gamma: " << euPutOption.gamma(mkt) << std::endl;
     
+    std::cout << "Implied Vol: " << euCallOption.impliedVolatality(80, mkt) << std::endl;
     return 0;
 }

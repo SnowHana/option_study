@@ -18,6 +18,8 @@ class EuropeanOption {
         double theta(const MarketData& mkt) const;
         double rho(const MarketData& mkt) const;
 
+        // Volatality Calculation
+        double impliedVolatality(double targetPrice, const MarketData& mkt, double tolerance = 1e-4, int maxIter = 100) const;
     private:
         double strike_;
         double expiry_;
