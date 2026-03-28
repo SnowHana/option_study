@@ -10,7 +10,10 @@ class EuropeanOption {
         EuropeanOption(double strike, double expiry, bool isCall) 
         : strike_(strike), expiry_(expiry), isCall_(isCall) {}
 
+        double getExpiry() const { return expiry_; }
+
         double price(const MarketData& mkt) const;
+        double payOff(double S_Terminal) const;
         // Greeks
         double delta(const MarketData& mkt) const;
         double gamma(const MarketData& mkt) const;

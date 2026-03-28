@@ -1,5 +1,6 @@
 #include <cmath>
 #include <iostream>
+#include <algorithm>
 #include "european.hpp"
 
 
@@ -34,6 +35,14 @@ double EuropeanOption::price(const MarketData& mkt) const {
         return normalCDF(-current_d2) * strike_ * std::exp(-mkt.r * expiry_) - mkt.S * normalCDF(-current_d1);
     }
 };
+
+double EuropeanOption::payOff(double S_Terminal) const {
+    if (isCall_) {
+        return std::max(S_Terminal - strike_ , 0.0);
+    } else {
+        return std::max(strike_ - S_Terminal , 0.0);
+    }
+}
 
 double EuropeanOption::delta(const MarketData& mkt) const {
     if (isCall_) {
