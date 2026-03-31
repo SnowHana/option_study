@@ -102,25 +102,3 @@ double EuropeanOption::impliedVolatality(double targetPrice, const MarketData& m
     }
     return localMkt.vol;
 }
-
-int main() {
-    EuropeanOption euCallOption = EuropeanOption(100, 1.0, true);
-    EuropeanOption euPutOption = EuropeanOption(100, 1.0, false);
-    
-    MarketData mkt{90, 0.04, 0.2};
-    // Check call put
-
-    double C = euCallOption.price(mkt);
-    double P = euPutOption.price(mkt);
-    
-    std::cout << "Call: " << C << std::endl;                          
-    std::cout << "Put: " << P << std::endl;                          
-    std::cout << "Parity Check (C - P): " << C - P << std::endl;                             
-    std::cout << "Parity Target: " << mkt.S - 100 * std::exp(-mkt.r * 1.0) << std::endl;
-
-    std::cout << "Call Gamma: " << euCallOption.gamma(mkt) << std::endl;
-    std::cout << "Put Gamma: " << euPutOption.gamma(mkt) << std::endl;
-    
-    std::cout << "Implied Vol: " << euCallOption.impliedVolatality(80, mkt) << std::endl;
-    return 0;
-}
