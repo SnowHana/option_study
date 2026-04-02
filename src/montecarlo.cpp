@@ -4,9 +4,9 @@
 
 double MonteCarloEngine::simulatePrice(const EuropeanOption& option, const MarketData& mkt, int numSimulation) const {
     /**
-     * @brief 
+     * @brief Simulate avg price of option at expiry
      * @pre Assume mkt.vol is a market volatality
-     * @return std::mt19937 
+     * @return 
      */
     std::mt19937 rng(std::random_device{}());
     std::normal_distribution<double> norm(0.0, 1.0);
