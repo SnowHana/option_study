@@ -40,7 +40,7 @@ void test_fdm_convergence() {
     EuropeanOption call(100, 1.0, true);
     MarketData mkt{90, 0.04, 0.2};
 
-    FiniteDifferenceEngine fdmEngine(std::size_t(2000), std::size_t(100));   // 100 price steps, 20000 time stamps
+    FiniteDifferenceEngine fdmEngine(std::size_t(20000), std::size_t(100));   // 100 price steps, 20000 time stamps
 
     double analytical = call.price(mkt);
     double fdmPrice = fdmEngine.price(call, mkt);
@@ -53,9 +53,6 @@ void test_fdm_convergence() {
     } else {
         std::cout << "[FAIL] FDM Error: " << std::abs(analytical - fdmPrice) << std::endl;
     }
-
-
-
 }
 
 int main() {

@@ -28,28 +28,31 @@ double FiniteDifferenceEngine::price(const EuropeanOption& option, const MarketD
 
     // 2. Base case (Boundary at Expiry)
     for (auto i = 0; i < currentTimeStep_.size(); ++i) {
-        currentTimeStep_[i] = option.payOff(i * deltaS);
+        nextTimeStep_[i] = option.payOff(i * deltaS);
     }
 
     // 3. Backward Loop
-    std::vector<double> coeffs;
-    for (auto j = numTimeSteps_ - 1; j >= 0; j--) {
-        for (auto i = 1; i < numPriceSteps_; ++i) {
+    for (std::size_t j = numTimeSteps_; j > 0; j--) {
+        std::size_t current_idx = j - 1;
+        for (std::size_t i = 1; i < numPriceSteps_; ++i) {
             // V_ij = a_i V_(i-1, j+1) + b_i V_(i, j+1) + c_i V_(i+1, j+1)
-            double a = 0.5 * deltaT * ((mkt.vol * mkt.vol * i * i) - mkt.r * i);
-            double b = 1.0 - deltaT * ((mkt.vol * mkt.vol * i * i) + mkt.r);
-            double c = 0.5 * deltaT * ((mkt.vol * mkt.vol * i * i) + mkt.r * i);
+            double sigamSqISq = mkt.vol * mkt.vol * i * i;
+            double ri = mkt.r * i;
+            double a = 0.5 * deltaT * (sigamSqISq - ri);
+            double b = 1.0 - deltaT * (sigamSqISq + mkt.r);
+            double c = 0.5 * deltaT * (sigamSqISq + ri);
 
             currentTimeStep_[i] = a * nextTimeStep_[i - 1] + b * nextTimeStep_[i] 
                                     + c * nextTimeStep_[i + 1];
         }
         // 4. Boundary Condition (S = 0, S_max is not filled)
+        double timeToExpiry = (numTimeSteps_ - current_idx) * deltaT;
         if (option.getIsCall()) {
             currentTimeStep_[0] = 0.0;
-            currentTimeStep_[numTimeSteps_ - 1] = Smax - option.getStrike() * std::exp(-mkt.r * (option.getExpiry() - j) * deltaT);
+            currentTimeStep_[numPriceSteps_] = Smax - option.getStrike() * std::exp(-mkt.r * timeToExpiry);
         } else {
-            currentTimeStep_[0] = option.getStrike() * std::exp(-mkt.r * (option.getExpiry() - j) * deltaT);
-            currentTimeStep_[numTimeSteps_ - 1] = 0.0;
+            currentTimeStep_[0] = option.getStrike() * std::exp(-mkt.r * timeToExpiry);
+            currentTimeStep_[numPriceSteps_] = 0.0;
         }
 
         // 5. Update nexttime
